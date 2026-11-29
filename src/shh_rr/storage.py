@@ -1,4 +1,4 @@
-
+"""Хранение состояния: загрузка и сохранение списка книг в JSON-файле."""
 
 from __future__ import annotations
 
@@ -12,7 +12,12 @@ _ENCODING = "utf-8"
 
 
 def load_state(path: Path) -> Library:
-    
+    """Загружает состояние из JSON-файла.
+
+    Если файла ещё нет (первый запуск), возвращается пустое хранилище.
+    Если файл повреждён, он переносится в копию `<имя>.bak`, а хранилище
+    создаётся заново — ошибка объясняется пользователю.
+    """
     if not path.exists():
         return Library()
     try:
@@ -32,7 +37,7 @@ def load_state(path: Path) -> Library:
 
 
 def save_state(library: Library, path: Path) -> None:
-
+    """Сохраняет состояние в JSON-файл, при необходимости создавая каталог."""
     payload = {
         "next_book_id": library.next_book_id,
         "books": [_from_book(book) for book in library.books],
@@ -48,7 +53,7 @@ def save_state(library: Library, path: Path) -> None:
 
 
 def _quarantine(path: Path, reason: str) -> StorageError:
-   
+    """Переносит повреждённый файл данных в копию `.bak` и возвращает ошибку."""
     backup = Path(f"{path}.bak")
     try:
         path.replace(backup)
@@ -58,7 +63,7 @@ def _quarantine(path: Path, reason: str) -> StorageError:
 
 
 def _to_library(data: object) -> Library:
- 
+    """Собирает хранилище из словаря, прочитанного из JSON."""
     if not isinstance(data, dict):
         raise TypeError("ожидался JSON-объект с полем «books»")
     books = [_to_book(item) for item in data.get("books", [])]
@@ -69,7 +74,7 @@ def _to_library(data: object) -> Library:
 
 
 def _to_book(item: object) -> Book:
-  
+    """Собирает книгу из JSON-объекта, проверяя обязательные поля."""
     if not isinstance(item, dict):
         raise TypeError("книга должна быть JSON-объектом")
     pages_raw = item.get("pages")
@@ -88,7 +93,7 @@ def _to_book(item: object) -> Book:
 
 
 def _from_book(book: Book) -> dict[str, object]:
- 
+    """Преобразует книгу в словарь для записи в JSON."""
     return {
         "id": book.id,
         "title": book.title,

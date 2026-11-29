@@ -2,12 +2,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Python: shh_rr",
+            "name": "shh-rr (python -m shh_rr)",
             "type": "debugpy",
             "request": "launch",
             "module": "shh_rr",
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
         }
     ]
 }

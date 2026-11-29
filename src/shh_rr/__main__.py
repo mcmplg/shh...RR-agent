@@ -1,3 +1,6 @@
-from .shh_rr import main
+"""Запуск агента командой `python -m shh_rr`."""
 
-main()
+from shh_rr.app import main
+
+if __name__ == "__main__":
+    main()

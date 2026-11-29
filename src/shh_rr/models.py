@@ -1,4 +1,4 @@
-
+"""Модели данных агента: статус чтения, заметка, закладка, книга, хранилище."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from shh_rr.errors import InvalidStatusError
 
 
 class ReadingStatus(enum.Enum):
-
+    """Статус чтения книги."""
 
     WISH = "хочу"
     READING = "читаю"
@@ -18,12 +18,15 @@ class ReadingStatus(enum.Enum):
 
     @property
     def label(self) -> str:
-      
+        """Полное название статуса для вывода пользователю."""
         return _LABELS[self]
 
     @classmethod
     def parse(cls, token: str) -> ReadingStatus:
-      
+        """Преобразует токен из команды пользователя в статус.
+
+        Токен можно ввести коротко («хочу») или полностью («хочу читать»).
+        """
         normalized = token.strip().lower()
         status = _TOKENS.get(normalized)
         if status is None:
@@ -50,7 +53,7 @@ _TOKENS: dict[str, ReadingStatus] = {
 
 @dataclasses.dataclass
 class Note:
- 
+    """Заметка о книге."""
 
     id: int
     text: str
@@ -58,7 +61,7 @@ class Note:
 
 @dataclasses.dataclass
 class Bookmark:
-
+    """Закладка на странице книги."""
 
     id: int
     page: int
@@ -66,7 +69,7 @@ class Bookmark:
 
 @dataclasses.dataclass
 class Book:
-  
+    """Книга в списке чтения."""
 
     id: int
     title: str
@@ -79,7 +82,7 @@ class Book:
 
 @dataclasses.dataclass
 class Library:
-
+    """Состояние хранилища: все книги и следующий свободный номер книги."""
 
     books: list[Book] = dataclasses.field(default_factory=list)
     next_book_id: int = 1
