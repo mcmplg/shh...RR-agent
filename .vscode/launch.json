@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "shh-rr (python -m shh_rr)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "shh_rr",
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        }
+    ]
+}
