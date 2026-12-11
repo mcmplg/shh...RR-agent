@@ -10,7 +10,7 @@ dependencies = []
 shh-rr = "shh_rr.app:main"
 
 [dependency-groups]
-dev = ["ruff>=0.11.0"]
+dev = ["ruff>=0.11.0", "pytest>=8.0.0", "coverage>=7.6.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -35,3 +35,9 @@ known-first-party = ["shh_rr"]
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.coverage.run]
+source = ["src/shh_rr"]
+# Интерфейсные модули (консольный ввод-вывод и точка входа) unit-тестами
+# не покрываются; измеряем модули с логикой: storage, service, models, errors.
+omit = ["*/cli.py", "*/app.py", "*/__main__.py"]
