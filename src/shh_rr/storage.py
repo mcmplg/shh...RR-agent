@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from contextlib import suppress
 from pathlib import Path
 
 from shh_rr.errors import InvalidStatusError, StorageError
@@ -37,16 +39,26 @@ def load_state(path: Path) -> Library:
 
 
 def save_state(library: Library, path: Path) -> None:
-    """Сохраняет состояние в JSON-файл, при необходимости создавая каталог."""
+    """Сохраняет состояние в JSON-файл, при необходимости создавая каталог.
+
+    Запись выполняется атомарно: состояние сначала целиком пишется во
+    временный файл `library.json.tmp`, затем готовый файл переименовывается
+    в `library.json`. Если процесс прервётся во время записи, прежнее
+    сохранённое состояние не пострадает.
+    """
     payload = {
         "next_book_id": library.next_book_id,
         "books": [_from_book(book) for book in library.books],
     }
+    tmp_path = Path(f"{path}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         text = json.dumps(payload, ensure_ascii=False, indent=2)
-        path.write_text(text + "\n", encoding=_ENCODING)
+        tmp_path.write_text(text + "\n", encoding=_ENCODING)
+        os.replace(tmp_path, path)
     except OSError as write_error:
+        with suppress(OSError):
+            tmp_path.unlink(missing_ok=True)
         raise StorageError(
             f"не удалось сохранить файл данных «{path}»: {write_error}"
         ) from write_error

@@ -4,6 +4,13 @@ __pycache__/
 *.py[cod]
 .ruff_cache/
 
+# Артефакты тестов и покрытия pytest/coverage (создаются при запуске тестов)
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
 # Данные приложения (создаются при запуске)
 data/
 
