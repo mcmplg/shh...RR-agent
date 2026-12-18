@@ -10,7 +10,8 @@ import shlex
 from collections.abc import Callable
 
 from shh_rr.books_api import search_books
-from shh_rr.errors import AppError
+from shh_rr.chat import ChatSession
+from shh_rr.errors import AppError, ChatError
 from shh_rr.models import Book, ReadingStatus
 from shh_rr.service import LibraryService
 
@@ -27,6 +28,7 @@ _HELP = """Доступные команды:
   заметка <номер> <текст>               - добавить заметку к книге (текст до конца строки)
   закладка <номер> <страница>           - добавить закладку на страницу
   найти <название>                      - найти книги в каталоге OpenLibrary (до 3 подсказок)
+  chat                                  - диалог с языковой моделью (/clear, /exit)
   справка                               - показать эту справку
   выход                                 - завершить работу (также Ctrl+C или Ctrl+D)
 
@@ -50,11 +52,12 @@ _USAGE_STATUS = (
 )
 
 
-def run_loop(service: LibraryService) -> None:
+def run_loop(service: LibraryService, chat: ChatSession | None = None) -> None:
     """Цикл ввода команд: читает строку, выбирает операцию, обрабатывает ошибки.
 
     Продолжает работу, пока пользователь не введёт «выход» или не прервёт
-    программу сочетанием клавиш.
+    программу сочетанием клавиш. Аргумент chat - сессия диалога с языковой
+    моделью; если настройки чата не заданы, передаётся None.
     """
     print(f"shh...RR - помощник по чтению. В списке {count_noun(service.book_count, _BOOK_FORMS)}.")
     print("Введите «справка» для списка команд, «выход» для завершения.")
@@ -71,6 +74,9 @@ def run_loop(service: LibraryService) -> None:
             print("Не удалось разобрать команду: проверьте, что кавычки расставлены парами.")
             continue
         if command is None:
+            continue
+        if command == "chat":
+            _run_chat(chat)
             continue
         handler = _HANDLERS.get(command)
         if handler is None:
@@ -206,6 +212,41 @@ def _cmd_find(service: LibraryService, tokens: list[str], tail: str) -> bool:
         year = f", {suggestion.year} г." if suggestion.year else ""
         print(f"  {number}. «{suggestion.title}» - {suggestion.author}{year}")
     return True
+
+
+def _run_chat(chat: ChatSession | None) -> None:
+    """Режим чата с языковой моделью: ввод реплик, служебные команды, вывод ответов.
+
+    Обращение к модели и историю ведёт ChatSession (chat.py); здесь только
+    ввод-вывод. Служебные команды /clear и /exit обрабатываются без запроса
+    к API, пустые реплики в модель не отправляются. Если настройки чата
+    не заданы, сообщает о проблеме, и агент продолжает работу.
+    """
+    if chat is None:
+        print(
+            "Чат недоступен: задайте переменные окружения LLM_API_KEY и LLM_BASE_URL "
+            "(см. README, раздел «Диалог с языковой моделью»)."
+        )
+        return
+    print("Чат запущен. Введите /clear для очистки истории или /exit для возврата к командам.")
+    while True:
+        try:
+            line = input("чат> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if line == "/exit":
+            return
+        if line == "/clear":
+            chat.clear()
+            print("История чата очищена.")
+            continue
+        if not line:
+            continue
+        try:
+            print(chat.send(line))
+        except ChatError as error:
+            print(f"Ошибка: {error}")
 
 
 def _cmd_help(service: LibraryService, tokens: list[str], tail: str) -> bool:
