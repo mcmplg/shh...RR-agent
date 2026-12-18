@@ -4,7 +4,9 @@ version = "0.2.0"
 description = "Консольный прототип ИИ-агента «shh...RR» — помощника по чтению"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+]
 
 [project.scripts]
 shh-rr = "shh_rr.app:main"

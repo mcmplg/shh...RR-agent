@@ -31,3 +31,7 @@ class EmptyTextError(ServiceError):
 
 class StorageError(AppError):
     """Ошибка чтения или записи файла данных."""
+
+
+class NetworkError(AppError):
+    """Ошибка сетевого взаимодействия: недоступен сервис, таймаут, плохой статус или ответ."""

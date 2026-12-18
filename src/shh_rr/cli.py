@@ -9,6 +9,7 @@ from __future__ import annotations
 import shlex
 from collections.abc import Callable
 
+from shh_rr.books_api import search_books
 from shh_rr.errors import AppError
 from shh_rr.models import Book, ReadingStatus
 from shh_rr.service import LibraryService
@@ -25,6 +26,7 @@ _HELP = """Доступные команды:
   статус <номер> <новый статус>         - изменить статус чтения книги
   заметка <номер> <текст>               - добавить заметку к книге (текст до конца строки)
   закладка <номер> <страница>           - добавить закладку на страницу
+  найти <название>                      - найти книги в каталоге OpenLibrary (до 3 подсказок)
   справка                               - показать эту справку
   выход                                 - завершить работу (также Ctrl+C или Ctrl+D)
 
@@ -33,7 +35,8 @@ _HELP = """Доступные команды:
   добавить "Мастер и Маргарита" "Михаил Булгаков" 480
   статус 1 читаю
   заметка 1 Пересчитать метафоры во второй главе
-  закладка 1 40"""
+  закладка 1 40
+  найти Мастер и Маргарита"""
 
 _UNKNOWN = "Неизвестная команда «{command}». Введите «справка», чтобы увидеть список команд."
 
@@ -89,15 +92,15 @@ def run_loop(service: LibraryService) -> None:
 def _parse_input(line: str) -> tuple[str | None, list[str], str]:
     """Разбирает строку ввода на имя команды и аргументы.
 
-    Для «заметка» текст берётся до конца строки, поэтому кавычки в нём не нужны;
-    для остальных команд аргументы делятся по правилам shlex - названия и автор
-    с пробелами заключаются в кавычки.
+    Для «заметка» и «найти» текст берётся до конца строки, поэтому кавычки
+    в нём не нужны; для остальных команд аргументы делятся по правилам shlex -
+    названия и автор с пробелами заключаются в кавычки.
     """
     text = line.strip()
     if not text:
         return None, [], ""
     head, _, tail = text.partition(" ")
-    if head.lower() == "заметка":
+    if head.lower() in ("заметка", "найти"):
         return head.lower(), [], tail
     tokens = shlex.split(text)
     return tokens[0].lower(), tokens[1:], tail
@@ -188,6 +191,23 @@ def _cmd_bookmark(service: LibraryService, tokens: list[str], tail: str) -> bool
     return True
 
 
+def _cmd_find(service: LibraryService, tokens: list[str], tail: str) -> bool:
+    """Команда `найти <название>` - поиск книг в каталоге OpenLibrary."""
+    query = tail.strip()
+    if not query:
+        print("Использование: найти <название>, например:\n  найти Мастер и Маргарита")
+        return True
+    suggestions = search_books(query)
+    if not suggestions:
+        print(f"По запросу «{query}» ничего не найдено.")
+        return True
+    print(f"Найденные книги по запросу «{query}»:")
+    for number, suggestion in enumerate(suggestions, start=1):
+        year = f", {suggestion.year} г." if suggestion.year else ""
+        print(f"  {number}. «{suggestion.title}» - {suggestion.author}{year}")
+    return True
+
+
 def _cmd_help(service: LibraryService, tokens: list[str], tail: str) -> bool:
     """Команда `справка` - перечень команд и примеры."""
     print(_HELP)
@@ -207,6 +227,7 @@ _HANDLERS: dict[str, Callable[[LibraryService, list[str], str], bool]] = {
     "статус": _cmd_status,
     "заметка": _cmd_note,
     "закладка": _cmd_bookmark,
+    "найти": _cmd_find,
     "справка": _cmd_help,
     "выход": _cmd_exit,
 }
